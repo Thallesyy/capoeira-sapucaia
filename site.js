@@ -255,7 +255,7 @@
     const reune = $(".reune", cena);
     const palavras = $$(".palavras > span", cena);
     let viva = false, visivel = false, pausada = false;
-    let tempo = .6, camera = 0, ultimo = 0, pedido = 0, peso = 0, leve = false;
+    let tempo = .6, camera = 0, ultimo = 0, pedido = 0, peso = 0, leve = false, pular = false;
 
     const avanco = () => {
       const caixa = cena.getBoundingClientRect();
@@ -285,11 +285,14 @@
       camera += (alvo - camera) * Math.min(1, dt * 9);
       if (!pausada) tempo += dt;
       textos(alvo);
-      const antes = performance.now();
-      Roda.desenhar(tela, tempo, camera, undefined, tema());
-      // Média do tempo de desenho: se pesar, alivia
-      peso += (performance.now() - antes - peso) * .05;
-      if (peso > 11 && !leve) { leve = true; Roda.aliviar(); }
+      // Média do tempo de desenho: se pesar, tira detalhe; se ainda pesar, desenha um quadro sim e outro não
+      pular = leve && peso > 13 && !pular;
+      if (!pular) {
+        const antes = performance.now();
+        Roda.desenhar(tela, tempo, camera, undefined, tema());
+        peso += (performance.now() - antes - peso) * .05;
+        if (peso > 11 && !leve) { leve = true; Roda.aliviar(); }
+      }
       // De longe o som é mais baixo; perto do chão, mais alto
       const nivel = pausada ? 0 : .45 + .55 * Math.min(1, camera / .6);
       if (Math.abs(nivel - somCena) > .02) { somCena = nivel; if (somLigado) nivelar(); }

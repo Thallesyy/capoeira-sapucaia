@@ -560,6 +560,8 @@ const Roda = (() => {
     sombraDe(a, jogA, eixoJogo);
     sombraDe(b, jogB, eixoJogo + Math.PI);
 
+    // Quem ficou fora do quadro não precisa ser desenhado
+    const fora = (x, z) => { const v = cam.ver([x, .7, z]); return v.x < -v.k * .8 || v.x > larg + v.k * .8; };
     const emVolta = (ang, raio) => [Math.sin(ang) * raio, -Math.cos(ang) * raio];
     const sentados = publico.map((p) => ({ ...p, ang: abrirVao(p.ang, cam.lente, .98 * cam.cai) }));
     sentados.forEach((p) => noChao(...emVolta(p.ang, RAIO + .04), .4 * p.porte, T.sombra));
@@ -575,6 +577,7 @@ const Roda = (() => {
     const coro = Math.sin(tempo * .435) > -.2 ? 1 : .15;
     sentados.forEach((p) => {
       const [x, z] = emVolta(p.ang, RAIO);
+      if (fora(x, z)) return;
       const rumo = Math.atan2(-x, -z);
       const f = batida + p.fase;
       const abre = .025 + .13 * Math.pow(Math.abs(Math.sin(f * Math.PI)), .7);
@@ -588,6 +591,7 @@ const Roda = (() => {
     /* Bateria, em pé */
     bateria.forEach((m, i) => {
       const [x, z] = emVolta(m.ang, RAIO + .1);
+      if (fora(x, z)) return;
       const põe = lugar(x, z, Math.atan2(-x, -z), m.porte);
       const R = (r) => r * m.porte;
       const toque = Math.sin((batida * 2 + (i % 2) * .5) * Math.PI);
