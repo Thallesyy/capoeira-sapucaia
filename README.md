@@ -2,7 +2,7 @@
 
 Portal independente criado para reunir, divulgar e valorizar os grupos de capoeira de Sapucaia do Sul, no Rio Grande do Sul.
 
-**Site:** https://thallesyy.github.io/capoeira-sapucaia/
+**Site:** https://capoeirasapucaia.com
 
 - Roda de capoeira desenhada em canvas, com a câmera guiada pela rolagem e o som de uma roda de Porto Alegre
 - Três berimbaus que tocam, com gravações reais
