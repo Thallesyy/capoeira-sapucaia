@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="64" viewBox="0 0 160 64">
+  <rect width="160" height="64" fill="#1A1512"/>
+  <!-- dentes brancos em cima e embaixo -->
+  <path fill="#fff" d="M0 0h16L8 10zM16 0h16l-8 10zM32 0h16l-8 10zM48 0h16l-8 10zM64 0h16l-8 10zM80 0h16l-8 10zM96 0h16l-8 10zM112 0h16l-8 10zM128 0h16l-8 10zM144 0h16l-8 10zM0 64h16L8 54zM16 64h16l-8-10zM32 64h16l-8-10zM48 64h16l-8-10zM64 64h16l-8-10zM80 64h16l-8-10zM96 64h16l-8-10zM112 64h16l-8-10zM128 64h16l-8-10zM144 64h16l-8-10z"/>
+  <path fill="#E9A820" d="M0 12h160v3H0zM0 49h160v3H0z"/>
+  <!-- quadro vermelho com losangos -->
+  <path fill="#B8321F" d="M4 18h72v28H4z"/>
+  <path fill="#1A1512" d="M40 18l22 14-22 14-22-14z"/>
+  <path fill="#E9A820" d="M40 23l14 9-14 9-14-9z"/>
+  <path fill="#fff" d="M40 28l6 4-6 4-6-4z"/>
+  <path fill="#fff" d="M4 18l12 7-12 7zM4 46l12-7-12-7zM76 18l-12 7 12 7zM76 46l-12-7 12-7z"/>
+  <!-- quadro preto com ampulhetas e setas -->
+  <path fill="#E9A820" d="M80 18h3v28h-3zM157 18h3v28h-3z"/>
+  <path fill="#fff" d="M88 18h24L100 32zM88 46h24L100 32zM128 18h24l-12 14zM128 46h24l-12-14z"/>
+  <path fill="#B8321F" d="M94 18h12l-6 7zM94 46h12l-6-7zM134 18h12l-6 7zM134 46h12l-6-7z"/>
+  <path fill="#E9A820" d="M120 22l6 10-6 10-6-10z"/>
+</svg>

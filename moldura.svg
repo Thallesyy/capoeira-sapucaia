@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">
+  <path fill="#1A1512" d="M0 0h96v96H0zM32 32v32h32V32z" fill-rule="evenodd"/>
+  <!-- cantos -->
+  <g id="c"><path fill="#B8321F" d="M4 4h24v24H4z"/><path fill="#E9A820" d="M16 6l10 10-10 10L6 16z"/><path fill="#fff" d="M16 11l5 5-5 5-5-5z"/></g>
+  <use href="#c" x="64"/><use href="#c" y="64"/><use href="#c" x="64" y="64"/>
+  <!-- lados -->
+  <g fill="#fff"><path d="M32 0h16l-8 9zM48 0h16l-8 9zM32 96h16l-8-9zM48 96h16l-8-9zM0 32v16l9-8zM0 48v16l9-8zM96 32v16l-9-8zM96 48v16l-9-8z"/></g>
+  <g fill="#E9A820"><path d="M32 28h32v3H32zM32 65h32v3H32zM28 32h3v32h-3zM65 32h3v32h-3z"/></g>
+  <g fill="#B8321F"><path d="M48 11l11 7-11 7-11-7zM48 71l11 7-11 7-11-7zM18 37l7 11-7 11-7-11zM78 37l7 11-7 11-7-11z"/></g>
+</svg>

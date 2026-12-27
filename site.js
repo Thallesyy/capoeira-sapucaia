@@ -28,6 +28,26 @@
     return n.length === 10 || n.length === 11 ? `55${n}` : n;
   }
 
+  /* ---------- Modo claro e modo escuro ---------- */
+  const raiz = document.documentElement;
+  const botaoTema = $(".tema");
+  const corDaBarra = $("meta[name=theme-color]");
+  const tema = () => raiz.dataset.tema || "claro";
+  const quandoMudarTema = [];
+
+  function usarTema(novo) {
+    raiz.dataset.tema = novo;
+    botaoTema.setAttribute("aria-label", novo === "escuro" ? "Usar modo claro" : "Usar modo escuro");
+    corDaBarra.content = novo === "escuro" ? "#1A1512" : "#FFFFFF";
+    quandoMudarTema.forEach((f) => f());
+  }
+  botaoTema.addEventListener("click", () => {
+    const novo = tema() === "escuro" ? "claro" : "escuro";
+    usarTema(novo);
+    try { localStorage.setItem("tema", novo); } catch { /* sem armazenamento, vale só nesta visita */ }
+  });
+  usarTema(tema());
+
   /* ---------- Menu no celular ---------- */
   const botaoMenu = $(".abre-menu");
   const menu = $("#menu");
@@ -47,78 +67,69 @@
     }
   });
 
-  /* ---------- Berimbaus ---------- */
-  let audio;
-  const sons = new Map();
+  /* ---------- Berimbaus ----------
+     Gravações de berimbau. Os tempos são de cada batida, para a corda mexer junto */
+  const FRASES = {
+    gunga: [.03, .32, .66, 1.9],
+    medio: [.03, .26, .54, 1.04, 1.55],
+    viola: [.02, .31, .59, .84, 1.14, 1.41, 1.65]
+  };
+  const gravacoes = {};
+  let relogios = [];
 
-  // Corda de aço por modelo físico (Karplus-Strong), com a batida da baqueta no começo
-  function criarSom(ctx, nota) {
-    const taxa = ctx.sampleRate;
-    const total = Math.floor(taxa * 3.2);
-    const buffer = ctx.createBuffer(1, total, taxa);
-    const som = buffer.getChannelData(0);
-    const periodo = taxa / nota - 0.5;
-    const n = Math.floor(periodo);
-    const fracao = periodo - n;
-    const linha = new Float32Array(n + 2);
-    let anterior = 0;
-    for (let i = 0; i < linha.length; i++) {
-      anterior = 0.45 * anterior + 0.55 * (Math.random() * 2 - 1);
-      linha[i] = anterior;
+  function gravacao(nome) {
+    if (!gravacoes[nome]) {
+      gravacoes[nome] = new Audio(`sons/${nome}.mp3`);
+      gravacoes[nome].preload = "auto";
     }
-    const perda = Math.pow(0.001, 1 / (nota * 3.6));
-    let p = 0;
-    let ultimo = 0;
-    let pico = 0;
-    for (let i = 0; i < total; i++) {
-      const a = linha[p];
-      const b = linha[(p + 1) % linha.length];
-      const lido = a * (1 - fracao) + b * fracao;
-      const novo = perda * 0.5 * (lido + ultimo);
-      ultimo = lido;
-      linha[p] = novo;
-      p = (p + 1) % linha.length;
-      const t = i / taxa;
-      const baqueta = (Math.random() * 2 - 1) * Math.exp(-t * 420) * 0.5;
-      som[i] = lido + baqueta;
-      pico = Math.max(pico, Math.abs(som[i]));
-    }
-    const saida = Math.floor(taxa * 0.25);
-    for (let i = 0; i < total; i++) {
-      som[i] /= pico;
-      if (i > total - saida) som[i] *= (total - i) / saida;
-    }
-    return buffer;
+    return gravacoes[nome];
   }
 
-  function tocar(nota) {
-    const Contexto = window.AudioContext || window.webkitAudioContext;
-    if (!Contexto) return;
-    audio = audio || new Contexto();
-    if (audio.state === "suspended") audio.resume();
-    if (!sons.has(nota)) sons.set(nota, criarSom(audio, nota));
-    const fonte = audio.createBufferSource();
-    fonte.buffer = sons.get(nota);
-    // A cabaça reforça a parte grave e média do som
-    const cabaca = audio.createBiquadFilter();
-    cabaca.type = "peaking";
-    cabaca.frequency.value = nota * 2.6;
-    cabaca.Q.value = 0.9;
-    cabaca.gain.value = 7;
-    const volume = audio.createGain();
-    volume.gain.value = 0.32;
-    fonte.connect(cabaca).connect(volume).connect(audio.destination);
-    fonte.start();
+  function tocar(berimbau) {
+    pararTres();
+    const som = gravacao(berimbau.dataset.som);
+    som.currentTime = 0;
+    clearTimeout(berimbau.relogio);
+    const batidas = FRASES[berimbau.dataset.som];
+    const seguir = (i) => {
+      vibrar(berimbau, i < 2 ? .5 : 1);
+      if (i + 1 < batidas.length) berimbau.relogio = setTimeout(seguir, (batidas[i + 1] - batidas[i]) * 1000, i + 1);
+    };
+    const comecar = () => { berimbau.relogio = setTimeout(seguir, batidas[0] * 1000, 0); };
+    som.play().then(comecar, comecar);
   }
+  // Deixa as três frases prontas (80 KB) para responder na hora
+  addEventListener("load", () => Object.keys(FRASES).forEach(gravacao));
 
-  function vibrar(berimbau) {
+  const botaoTres = $("#tres");
+  function pararTres() {
+    if (botaoTres.getAttribute("aria-pressed") !== "true") return;
+    gravacao("tres-berimbaus").pause();
+    relogios.forEach(clearInterval);
+    relogios = [];
+    botaoTres.setAttribute("aria-pressed", "false");
+    botaoTres.textContent = "Ouvir os três juntos";
+  }
+  botaoTres.addEventListener("click", () => {
+    if (botaoTres.getAttribute("aria-pressed") === "true") return pararTres();
+    pararRoda();
+    const som = gravacao("tres-berimbaus");
+    som.currentTime = 0;
+    som.onended = pararTres;
+    som.play().catch(pararTres);
+    botaoTres.setAttribute("aria-pressed", "true");
+    botaoTres.textContent = "Parar";
+    relogios = $$(".berimbau").map((b, i) => setInterval(vibrar, [744, 558, 372][i], b, .7));
+  });
+
+  function vibrar(berimbau, forca = 1) {
     if (menosMovimento.matches) return;
     const corda = $(".corda", berimbau);
     cancelAnimationFrame(corda.quadro);
     const inicio = performance.now();
     const passo = (agora) => {
       const t = Math.max(0, (agora - inicio) / 1000);
-      const desvio = 46 * Math.exp(-3.2 * t) * Math.sin(t * 62);
+      const desvio = 46 * forca * Math.exp(-3.2 * t) * Math.sin(t * 62);
       corda.setAttribute("d", `M194 32Q${(194 + desvio).toFixed(1)} 400 194 768V950`);
       if (t < 1.6) corda.quadro = requestAnimationFrame(passo);
       else corda.setAttribute("d", "M194 32Q194 400 194 768V950");
@@ -165,11 +176,74 @@
 
   $$(".berimbau").forEach((b, i) => {
     b.addEventListener("click", () => {
-      tocar(Number(b.dataset.nota));
-      vibrar(b);
+      pararRoda();
+      tocar(b);
     });
     if (!menosMovimento.matches) armar(b, 250 + i * 320);
   });
+
+  /* ---------- Som da roda ----------
+     Repete sem emenda. Só liga com clique, baixa ao sair da cena e some na pausa */
+  const LACO = { inicio: .25, fim: 14.6812 };
+  const botaoSom = $("#som-roda");
+  let audio, volume, fonte, reserva, somLigado = false, somCena = 0;
+
+  async function ligarRoda() {
+    const Contexto = window.AudioContext || window.webkitAudioContext;
+    try {
+      audio = audio || new Contexto();
+      audio.resume();
+      if (!volume) {
+        volume = audio.createGain();
+        volume.gain.value = 0;
+        volume.connect(audio.destination);
+      }
+      if (!fonte) {
+        const dados = await (await fetch("sons/roda.mp3")).arrayBuffer();
+        const buffer = await audio.decodeAudioData(dados);
+        if (fonte) return;
+        fonte = audio.createBufferSource();
+        fonte.buffer = buffer;
+        fonte.loop = true;
+        fonte.loopStart = LACO.inicio;
+        fonte.loopEnd = LACO.fim;
+        fonte.connect(volume);
+        fonte.start(0, LACO.inicio);
+      }
+    } catch {
+      // Página aberta direto do computador: toca com o player comum
+      reserva = reserva || new Audio("sons/roda.mp3");
+      reserva.loop = true;
+      if (somLigado) reserva.play().catch(() => {});
+    }
+    nivelar();
+  }
+
+  function nivelar() {
+    const alvo = somLigado ? somCena : 0;
+    if (volume) volume.gain.setTargetAtTime(alvo, audio.currentTime, .25);
+    if (reserva) reserva.volume = alvo;
+  }
+
+  function mostrarSom() {
+    botaoSom.setAttribute("aria-pressed", String(somLigado));
+    botaoSom.textContent = somLigado ? "Desligar o som" : "Ligar o som da roda";
+  }
+  function pararRoda() {
+    somLigado = false;
+    mostrarSom();
+    nivelar();
+    reserva?.pause();
+  }
+  botaoSom.addEventListener("click", () => {
+    if (somLigado) return pararRoda();
+    pararTres();
+    somLigado = true;
+    somCena = somCena || 1;
+    mostrarSom();
+    ligarRoda();
+  });
+  document.addEventListener("visibilitychange", () => { if (document.hidden) { pararTres(); pararRoda(); } });
 
   /* ---------- A roda viva: a rolagem move a câmera ---------- */
   function rodaViva() {
@@ -181,7 +255,7 @@
     const reune = $(".reune", cena);
     const palavras = $$(".palavras > span", cena);
     let viva = false, visivel = false, pausada = false;
-    let tempo = .6, camera = 0, ultimo = 0, pedido = 0;
+    let tempo = .6, camera = 0, ultimo = 0, pedido = 0, peso = 0, leve = false;
 
     const avanco = () => {
       const caixa = cena.getBoundingClientRect();
@@ -211,12 +285,20 @@
       camera += (alvo - camera) * Math.min(1, dt * 9);
       if (!pausada) tempo += dt;
       textos(alvo);
-      Roda.desenhar(tela, tempo, camera);
+      const antes = performance.now();
+      Roda.desenhar(tela, tempo, camera, undefined, tema());
+      // Média do tempo de desenho: se pesar, alivia
+      peso += (performance.now() - antes - peso) * .05;
+      if (peso > 11 && !leve) { leve = true; Roda.aliviar(); }
+      // De longe o som é mais baixo; perto do chão, mais alto
+      const nivel = pausada ? 0 : .45 + .55 * Math.min(1, camera / .6);
+      if (Math.abs(nivel - somCena) > .02) { somCena = nivel; if (somLigado) nivelar(); }
       pedido = requestAnimationFrame(quadro);
     }
     const acordar = () => { if (!pedido) { ultimo = performance.now(); pedido = requestAnimationFrame(quadro); } };
 
-    const parada = () => { if (!viva) Roda.desenhar(tela, 4.9, .8, .5); };
+    const parada = () => { if (!viva) Roda.desenhar(tela, 4.9, .8, .5, tema()); };
+    quandoMudarTema.push(parada);
 
     function modo() {
       viva = !menosMovimento.matches;
@@ -229,7 +311,12 @@
       pausada = !pausada;
       pausa.textContent = pausada ? "Continuar a roda" : "Pausar a roda";
     });
-    new IntersectionObserver(([e]) => { visivel = e.isIntersecting; if (visivel) acordar(); }).observe(cena);
+    new IntersectionObserver(([e]) => {
+      visivel = e.isIntersecting;
+      if (visivel) acordar();
+      somCena = visivel ? (somCena || .45) : 0;
+      nivelar();
+    }).observe(cena);
     new ResizeObserver(parada).observe(tela);
     menosMovimento.addEventListener("change", modo);
     modo();
@@ -276,8 +363,7 @@
         const x = { capoeira: 9, sapucaia: 35, juntas: 22 }[li.dataset.lado];
         b.setAttribute("cx", x);
         b.setAttribute("cy", alturas[i]);
-        b.setAttribute("fill", li.dataset.lado === "capoeira" ? "#EE6385" : li.dataset.lado === "sapucaia" ? "#35101F" : "#F2A93B");
-        if (li.dataset.lado === "juntas") { b.setAttribute("stroke", "#35101F"); b.setAttribute("stroke-width", "4"); }
+        b.setAttribute("class", `no-${li.dataset.lado}`);
         fios.append(b);
         return b;
       });
@@ -314,84 +400,25 @@
     desenhar();
   }
 
-  /* ---------- Roda ---------- */
-  const SVG = "http://www.w3.org/2000/svg";
-  const CENTRO = { x: 400, y: 425 };
-
-  function noCirculo(graus, raio) {
-    const r = (graus * Math.PI) / 180;
-    return { x: CENTRO.x + raio * Math.cos(r), y: CENTRO.y + raio * Math.sin(r) };
-  }
-
-  function desenharRoda(ocupados) {
-    // A bateria fica no alto da roda
-    const bateria = [
-      ["reco", 92], ["agogo", 96], ["pandeiro", 92], ["berimbau-mini", 172],
-      ["berimbau-mini", 184], ["berimbau-mini", 172], ["pandeiro", 92], ["atabaque", 158]
-    ];
-    const abertura = 124;
-    const alto = $("#instrumentos-roda");
-    bateria.forEach(([id, tamanho], i) => {
-      const graus = -90 - abertura / 2 + (abertura / (bateria.length - 1)) * i;
-      const { x, y } = noCirculo(graus, 310);
-      const uso = document.createElementNS(SVG, "use");
-      uso.setAttribute("href", `#${id}`);
-      uso.setAttribute("x", -tamanho / 2);
-      uso.setAttribute("y", -tamanho / 2);
-      uso.setAttribute("width", tamanho);
-      uso.setAttribute("height", tamanho);
-      uso.setAttribute("transform", `translate(${x} ${y}) rotate(${graus + 90})`);
-      alto.append(uso);
-    });
-
-    // Lugares vistos de cima. Cada grupo publicado ocupa um
-    const quantos = Math.max(11, ocupados);
-    const escala = Math.min(1, 11 / quantos);
-    const inicio = -90 + abertura / 2 + 24;
-    const arco = 360 - abertura - 48;
-    const lugares = $("#lugares");
-    for (let i = 0; i < quantos; i++) {
-      const graus = inicio + (arco / (quantos - 1)) * i;
-      const { x, y } = noCirculo(graus, 290);
-      const g = document.createElementNS(SVG, "g");
-      g.setAttribute("class", i < ocupados ? "lugar ocupado" : "lugar");
-      g.setAttribute("transform", `translate(${x} ${y}) rotate(${graus - 90}) scale(${escala})`);
-      const corpo = document.createElementNS(SVG, "path");
-      corpo.setAttribute("d", "M-45 8C-45-14-24-21 0-21S45-14 45 8C45 25 27 25 0 25S-45 25-45 8Z");
-      const cabeca = document.createElementNS(SVG, "circle");
-      cabeca.setAttribute("class", "cabeca");
-      cabeca.setAttribute("cy", "-4");
-      cabeca.setAttribute("r", "17");
-      g.append(corpo, cabeca);
-      lugares.append(g);
-    }
-  }
-
   /* ---------- Grupos ---------- */
   function mostrarGrupos(grupos) {
-    desenharRoda(grupos.length);
-    if (!grupos.length) return;
-
-    $("#roda-frase").textContent = grupos.length === 1 ? "1 grupo na roda" : `${grupos.length} grupos na roda`;
-    $("#grupos-aviso").textContent = "Os grupos aparecem aqui conforme autorizam a publicação.";
-
     const lista = $("#lista-grupos");
     [...grupos].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR")).forEach((g) => {
       const item = el("li");
+      item.append(el("h3", g.nome));
 
       const quem = el("div");
-      quem.append(el("h3", g.nome));
       if (g.responsavel) quem.append(el("p", g.responsavel));
       if (g.estilo) quem.append(el("p", g.estilo));
+      if (g.sobre) quem.append(el("p", g.sobre));
 
-      const meio = el("div", "", "meio");
+      const treinos = el("div");
       (g.treinos || []).forEach((t) => {
         const p = el("p");
         p.append(el("strong", [t.local, t.bairro].filter(Boolean).join(", ")));
         if (t.dias) p.append(el("br"), t.dias);
-        meio.append(p);
+        treinos.append(p);
       });
-      if (g.sobre) meio.append(el("p", g.sobre));
 
       const contatos = el("div", "", "contatos");
       const numero = numeroBrasil(g.whatsapp);
@@ -402,10 +429,14 @@
         g.site && linkSeguro(g.site, "Abrir o site")
       ].filter(Boolean).forEach((a) => contatos.append(a));
 
-      item.append(quem, meio, contatos);
+      const partes = [quem, treinos, contatos].filter((d) => d.childNodes.length);
+      if (partes.length) {
+        const mais = el("div", "", "mais");
+        mais.append(...partes);
+        item.append(mais);
+      }
       lista.append(item);
     });
-    lista.hidden = false;
   }
 
   /* ---------- Agenda ---------- */

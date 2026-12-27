@@ -10,9 +10,9 @@ const CONFIG = {
 
 /*
   GRUPOS
-  Publique só com autorização do grupo. Para incluir um, copie o modelo
-  abaixo para dentro dos colchetes e troque os textos. O que não tiver,
-  apague a linha inteira. Separe um grupo do outro com vírgula.
+  Só o nome é obrigatório. Para completar um grupo, copie do modelo abaixo
+  as linhas que tiver. Publique contatos só com autorização do grupo.
+  Separe um grupo do outro com vírgula. O site põe em ordem alfabética.
 
   {
     nome: "Nome do grupo",
@@ -28,7 +28,12 @@ const CONFIG = {
   }
 */
 const GRUPOS = [
-
+  { nome: "Barra Vento" },
+  { nome: "Camboatá" },
+  { nome: "Capoeira Social" },
+  { nome: "Capoeira Team" },
+  { nome: "Porto Bahia" },
+  { nome: "Shalom" }
 ];
 
 /*
