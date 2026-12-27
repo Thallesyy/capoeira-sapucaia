@@ -125,6 +125,8 @@ h1 span { display: block; }
   padding: .5rem .9rem; font-size: 1rem; font-weight: 700; cursor: pointer;
 }
 
+html:not(.js) #roda-viva { display: none; }
+
 .viva { height: 560svh; }
 .viva .palco { position: sticky; top: var(--topo); height: calc(100svh - var(--topo)); padding: 0; display: block; overflow: hidden; }
 .viva #roda-viva { position: absolute; inset: 0; width: 100%; margin: 0; height: 100%; min-height: 0; }
